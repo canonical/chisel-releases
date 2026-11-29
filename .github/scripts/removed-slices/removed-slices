@@ -1,27 +1,24 @@
 #!/bin/bash
 
-# This script takes in a git ref and checks if any slices present in the former
-# ref (commit, branch etc) were removed. Must be run in the chisel-releases
+# This script takes a base git ref and checks for slices removed since its
+# merge base with HEAD. Must be run in the chisel-releases
 # root directory. It exits with an error (code 1) if removals found.
 #
 # Needs: yq (https://github.com/mikefarah/yq).
 
-set -eu
+set -euo pipefail
 
 if (( $# != 1 )); then
   echo -e "Usage:\n\t$(basename "$0") <old-git-ref>" >&2
   exit 1
 fi
 
-# We cannot work on a dirty repo as we need to checkout to other refs.
-if ! git diff-index --quiet HEAD; then
-  echo "error: there are uncommitted changes" >&2
+export LC_COLLATE="C"
+curref="$(git rev-parse HEAD)"
+if ! oldref="$(git merge-base "$1" "$curref")"; then
+  echo "error: cannot find merge base between $1 and HEAD" >&2
   exit 1
 fi
-
-export LC_COLLATE="C"
-oldref="$1"
-curref="$(git rev-parse --short HEAD)"
 exitcode=0
 
 # Check for deleted or renamed package slices files.
@@ -47,36 +44,19 @@ done < <(git diff --name-only --diff-filter=adr "$oldref" "$curref" -- slices/)
 
 # Lists all slices in the [modified] files.
 list() {
-  local pkg f ref
-  ref="$(git rev-parse --short HEAD)"
+  local ref="$1" pkg f contents
   for f in "${modified[@]}"; do
-    if [ ! -f "$f" ]; then
-      # This should not happen, but better safe than sorry.
-      echo "error: file $f not found in $ref" >&2
-      exit 1
-    fi
-    # Get the slice names from the file, prefix with "<pkg>_"
-    # (package name and an underscore) and sort.
-    pkg="$(yq '.package' "$f")"
-    yq '.slices | keys | .[]' "$f"  |
-      sed "s/^/$pkg\_/"             |
-      sort
+    contents="$(git show "$ref:$f")" || return
+    # Prefix slice names with their package and sort within each file.
+    pkg="$(yq '.package' - <<< "$contents")" || return
+    yq '.slices | keys | .[]' - <<< "$contents" |
+      sed "s/^/$pkg\_/" |
+      sort || return
   done
 }
 
-# Revert to the current git ref on exit.
-# shellcheck disable=SC2317  # Don't warn about unreachable commands.
-revert() {
-  git checkout -q "$curref"
-}
-trap revert EXIT
-
-# List of slices in current ref, in a file.
-cur="$(list)"
-
-# List of slices in old ref, in a file.
-git checkout -q "$oldref"
-old="$(list)"
+cur="$(list "$curref")"
+old="$(list "$oldref")"
 
 # Check which slices are removed.
 # The following diff command only reports the deletions from the [old] value.
