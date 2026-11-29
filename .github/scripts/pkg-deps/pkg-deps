@@ -1,8 +1,10 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
-export LC_COLLATE=C
+script_dir="$(dirname "$(readlink -f "$0")")"
+
+export LC_ALL=C
 
 if [[ -z "$branch" ]]; then
   echo "error: no branch specified" >&2
@@ -18,39 +20,30 @@ cleanup() {
 trap cleanup EXIT
 
 docker exec ubuntu apt-get update >&2
+arch="$(docker exec ubuntu dpkg --print-architecture)"
 
 msg_file="${msg_file:-$(mktemp)}"
 echo "Writing dependencies diff to $msg_file" >&2
 if [[ -n "$GITHUB_OUTPUT" ]]; then
-  echo "msg_file=$msg_file" >> $GITHUB_OUTPUT
+  echo "msg_file=$msg_file" >> "$GITHUB_OUTPUT"
 fi
 
 echo -e "Diff of dependencies:" > "$msg_file"
-for f in $@; do
+for f in "$@"; do
   echo "Processing $f.." >&2
   pkg=$(yq '.package' "$f")
 
-  fupstream="$(mktemp)"
-  docker exec ubuntu apt depends \
+  changes="$(docker exec -e LC_ALL=C ubuntu apt depends \
     --no-recommends --no-suggests --no-conflicts \
     --no-breaks --no-replaces --no-enhances \
-    "$pkg" 2>/dev/null | \
-  sed -nr 's/.*Depends:\s(\S*).*/\1/p' | \
-  sed 's/<//; s/>//; s/:any//' | \
-  sort | uniq > "$fupstream"
+    "$pkg" | python3 "$script_dir/compare.py" "$f" "$arch")"
 
-  flocal="$(mktemp)"
-  yq '.slices.[].essential | ( (select(tag == "!!seq") | .[]), (select(tag == "!!map") | keys | .[]) )' "$f" | \
-  sed "s/_.*//; /^$pkg$/d" | sort | uniq > "$flocal"
-
-  fdiff="$(mktemp)"
-  if ! diff -u "$fupstream" "$flocal" > "$fdiff"; then
-    echo -e "\n<details>" >> "$msg_file"
-    echo -e "<summary>$f</summary>\n" >> "$msg_file"
-    echo "\`\`\`diff" >> "$msg_file"
-    cat "$fdiff" | tail -n +3 >> "$msg_file"
-    echo "\`\`\`" >> "$msg_file"
-    echo -e "\n</details>" >> "$msg_file"
+  if [[ -n "$changes" ]]; then
+    {
+      printf '\n<details>\n<summary>%s</summary>\n\n' "$f"
+      printf '%s\n' '```diff' "$changes" '```'
+      printf '\n</details>\n'
+    } >> "$msg_file"
   fi
 done
 
