@@ -8,11 +8,17 @@ execute: |
 
   # Start the server and verify it accepts commands via valkey-cli.
   # LC_ALL=C avoids a locale lookup that fails in the minimal rootfs.
-  mkdir -p "$rootfs/dev" "$rootfs/tmp"
+  # On arm64 valkey-server reads /proc/self/smaps at startup and exits if it can't.
+  mkdir -p "$rootfs/dev" "$rootfs/tmp" "$rootfs/proc"
   chmod 1777 "$rootfs/tmp"
   touch "$rootfs/dev/null"
+  mount --bind /proc "$rootfs/proc"
   server_rootfs="$rootfs"
-  trap 'chroot "$server_rootfs" valkey-cli -p 6399 shutdown nosave 2>/dev/null || true' EXIT
+  cleanup() {
+    chroot "$server_rootfs" valkey-cli -p 6399 shutdown nosave 2>/dev/null || true
+    umount "$server_rootfs/proc"
+  }
+  trap cleanup EXIT
   LC_ALL=C chroot "$rootfs" valkey-server --daemonize yes --port 6399 \
     --dir /tmp --logfile /dev/null --pidfile /tmp/valkey.pid
   for i in $(seq 10); do
