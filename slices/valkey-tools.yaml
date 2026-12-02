@@ -1,9 +1,6 @@
 package: valkey-tools
 
 essential:
-  # valkey-tools actually depends on adduser as well to create and remove
-  # a user during package install/removal - however we don't support this
-  # currently so adduser is not added here.
   valkey-tools_copyright:
 
 slices:

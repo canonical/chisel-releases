@@ -1,6 +1,11 @@
 summary: Integration tests for valkey-server
 
 execute: |
+  rootfs="$(install-slices valkey-server_bins)"
+
+  chroot "$rootfs" valkey-server --version
+  chroot "$rootfs" valkey-server --help | grep -Fiq "usage"
+
   # valkey-tools_valkey-cli is added explicitly to drive the server
   rootfs="$(install-slices valkey-server_bins valkey-tools_valkey-cli)"
 
@@ -34,9 +39,3 @@ execute: |
   rootfs="$(install-slices valkey-server_config)"
   test -s "$rootfs/etc/valkey/valkey.conf"
   grep -Fiq "port 6379" "$rootfs/etc/valkey/valkey.conf"
-
-  # valkey-server_services: systemd unit files are present.
-  rootfs="$(install-slices valkey-server_services)"
-  test -f "$rootfs/usr/lib/systemd/system/valkey-server.service"
-  test -f "$rootfs/usr/lib/systemd/system/valkey-server@.service"
-  grep -Fiq "ExecStart" "$rootfs/usr/lib/systemd/system/valkey-server.service"

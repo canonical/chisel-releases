@@ -9,18 +9,11 @@ slices:
       valkey-server_config:
       valkey-tools_valkey-check-rdb:
     contents:
-      /usr/bin/valkey-server:
+      /usr/bin/valkey-server: # Symlink to valkey-check-rdb
 
   config:
     contents:
       /etc/valkey/valkey.conf:
-
-  services:
-    essential:
-      valkey-server_bins:
-    contents:
-      /usr/lib/systemd/system/valkey-server.service:
-      /usr/lib/systemd/system/valkey-server@.service:
 
   copyright:
     contents:
