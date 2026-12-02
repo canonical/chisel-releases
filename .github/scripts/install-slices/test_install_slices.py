@@ -203,8 +203,17 @@ class TestQueryPackageExistence:
             " after 300000 ms: Timeout was reached",
             "curl: (7) Failed to connect to ubuntu-archive-team.ubuntu.com port 443"
             " after 3 ms: Couldn't connect to server",
+            "curl: (6) Could not resolve host: ubuntu-archive-team.ubuntu.com",
+            "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to"
+            " ubuntu-archive-team.ubuntu.com:443",
         ],
-        ids=["server-error", "timeout", "connect-failed"],
+        ids=[
+            "server-error",
+            "timeout",
+            "connect-failed",
+            "resolve-failed",
+            "ssl-error",
+        ],
     )
     def test_rmadison_transient_failure_is_retried(self, stderr, caplog):
         run = MagicMock(

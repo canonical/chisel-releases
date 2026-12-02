@@ -224,6 +224,10 @@ _rmadison_patterns_to_retry: list[re.Pattern] = [
     re.compile(r"curl: \(28\)"),
     # Failed to connect.
     re.compile(r"curl: \(7\)"),
+    # Could not resolve host.
+    re.compile(r"curl: \(6\)"),
+    # SSL connect error.
+    re.compile(r"curl: \(35\)"),
 ]
 
 
