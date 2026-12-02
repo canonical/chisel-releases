@@ -9,4 +9,8 @@ execute: |
   chroot "$rootfs" jwt -sign + -alg HS256 -key /test.key -claim sub=123 > "$rootfs/token.txt"
 
   # Verify the token and check the claim
-  chroot "$rootfs" jwt -verify /token.txt -key /test.key | grep -Fq '"sub": "123"'
+  chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /test.key | grep -Fq '"sub": "123"'
+
+  # Attempt to verify the token with the wrong key
+  echo "wrong-secret" > "$rootfs/wrong.key"
+  ! chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /wrong.key
