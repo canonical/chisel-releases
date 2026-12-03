@@ -1,0 +1,7 @@
+summary: Integration tests for libdrm-amdgpu1
+
+variants:
+    - libs
+    - marketing_name
+
+execute: bash -eux ./test_${SPREAD_VARIANT}.sh
