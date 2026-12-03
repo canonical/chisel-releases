@@ -41,7 +41,7 @@ import yaml
 # import requests_cache
 # requests_cache.install_cache("requests_cache")
 
-FORWARD_PORT_MISSING_LABEL = "forward port missing"
+FORWARD_PORT_MISSING_LABEL = "Forward port missing"
 
 # retry rate limits and transient server errors, honouring Retry-After
 HTTP_RETRY = Retry(
@@ -92,8 +92,7 @@ class PR:
     def from_github_json(cls, data: dict) -> PR:
         return PR(
             number=data["number"],
-            # github label names are case-insensitive
-            labels=frozenset(label["name"].lower() for label in data.get("labels", [])),
+            labels=frozenset(label["name"] for label in data.get("labels", [])),
             new_slices=frozenset(data.get("new_slices", [])),
             branch=data["base"]["ref"],
         )
