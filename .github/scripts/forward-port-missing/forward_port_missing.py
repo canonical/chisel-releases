@@ -92,7 +92,8 @@ class PR:
     def from_github_json(cls, data: dict) -> PR:
         return PR(
             number=data["number"],
-            labels=frozenset(label["name"] for label in data.get("labels", [])),
+            # github label names are case-insensitive
+            labels=frozenset(label["name"].lower() for label in data.get("labels", [])),
             new_slices=frozenset(data.get("new_slices", [])),
             branch=data["base"]["ref"],
         )

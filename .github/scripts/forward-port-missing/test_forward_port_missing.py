@@ -71,6 +71,16 @@ class TestFetchPRs:
         assert len(prs) == 0
 
     @patch("forward_port_missing.requests.Session")
+    def test_label_case_insensitive(self, mock_session: MagicMock) -> None:
+        json_response = deepcopy(self.json_response)
+        json_response[0]["labels"] = [{"name": "Forward port missing"}]
+
+        get = _mock_session_get(mock_session)
+        get.side_effect = self.make_side_effects(json_response, self.files)
+        pr = next(iter(forward_port_missing.fetch_prs()))
+        assert forward_port_missing.FORWARD_PORT_MISSING_LABEL in pr.labels
+
+    @patch("forward_port_missing.requests.Session")
     def test_draft(self, mock_session: MagicMock) -> None:
         json_response = deepcopy(self.json_response)
         json_response[0]["draft"] = True
