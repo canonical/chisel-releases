@@ -1,0 +1,7 @@
+summary: Integration tests for valkey-server
+
+variants:
+    - bins
+    - config
+
+execute: bash -eux ./test_${SPREAD_VARIANT}.sh

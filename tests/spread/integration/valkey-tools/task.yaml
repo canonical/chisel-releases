@@ -1,0 +1,9 @@
+summary: Integration tests for valkey-tools
+
+variants:
+    - valkey-check-rdb
+    - valkey-check-aof
+    - valkey-cli
+    - valkey-benchmark
+
+execute: bash -eux ./test_${SPREAD_VARIANT}.sh
