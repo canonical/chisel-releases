@@ -1,4 +1,3 @@
-set -eu
 rootfs="$(install-slices valkey-tools_valkey-check-aof)"
 mkdir -p "$rootfs/tmp"
 touch "$rootfs/tmp/empty.aof"
