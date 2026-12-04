@@ -9,7 +9,7 @@ slices:
       valkey-server_config:
       valkey-tools_valkey-check-rdb:
     contents:
-      /usr/bin/valkey-server: # Symlink to valkey-check-rdb
+      /usr/bin/valkey-server:  # Symlink to valkey-check-rdb
 
   config:
     contents:
