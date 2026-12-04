@@ -1,0 +1,20 @@
+package: valkey-server
+
+essential:
+  valkey-server_copyright:
+
+slices:
+  bins:
+    essential:
+      valkey-server_config:
+      valkey-tools_valkey-check-rdb:
+    contents:
+      /usr/bin/valkey-server:  # Symlink to valkey-check-rdb
+
+  config:
+    contents:
+      /etc/valkey/valkey.conf:
+
+  copyright:
+    contents:
+      /usr/share/doc/valkey-server/copyright:
