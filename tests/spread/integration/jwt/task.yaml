@@ -13,4 +13,4 @@ execute: |
 
   # Attempt to verify the token with the wrong key
   echo "wrong-secret" > "$rootfs/wrong.key"
-  ! chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /wrong.key
+  ! chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /wrong.key || exit 1
