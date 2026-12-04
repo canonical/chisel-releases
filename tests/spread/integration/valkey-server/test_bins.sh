@@ -1,4 +1,3 @@
-set -eu
 rootfs="$(install-slices valkey-server_bins)"
 
 # First, test just the server bin

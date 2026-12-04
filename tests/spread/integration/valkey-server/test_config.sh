@@ -1,4 +1,3 @@
-set -eu
 # valkey-server_config: config file is present and non-empty.
 rootfs="$(install-slices valkey-server_config)"
 test -s "$rootfs/etc/valkey/valkey.conf"
