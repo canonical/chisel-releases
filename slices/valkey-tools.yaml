@@ -16,7 +16,7 @@ slices:
       libatomic1_libs:
       libc6_libs:
       libjemalloc2_libs:
-      libssl3t64_libs:
+      libssl4_libs:
       libsystemd0_libs:
     contents:
       /usr/bin/valkey-check-rdb:
@@ -26,7 +26,7 @@ slices:
       libatomic1_libs:
       libc6_libs:
       libjemalloc2_libs:
-      libssl3t64_libs:
+      libssl4_libs:
       libsystemd0_libs:
     contents:
       /usr/bin/valkey-check-aof:
@@ -36,7 +36,7 @@ slices:
       libatomic1_libs:
       libc6_libs:
       libjemalloc2_libs:
-      libssl3t64_libs:
+      libssl4_libs:
       libsystemd0_libs:
     contents:
       /usr/bin/valkey-cli:
@@ -46,7 +46,7 @@ slices:
       libatomic1_libs:
       libc6_libs:
       libjemalloc2_libs:
-      libssl3t64_libs:
+      libssl4_libs:
       libsystemd0_libs:
     contents:
       /usr/bin/valkey-benchmark:
