@@ -1,0 +1,17 @@
+package: conntrack
+
+essential:
+  conntrack_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libmnl0_libs:
+      libnetfilter-conntrack3_libs:
+    contents:
+      /usr/sbin/conntrack:
+
+  copyright:
+    contents:
+      /usr/share/doc/conntrack/copyright:
