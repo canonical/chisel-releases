@@ -1,0 +1,13 @@
+package: libsnmp-base
+
+essential:
+  libsnmp-base_copyright:
+
+slices:
+  config:
+    contents:
+      /etc/snmp/snmp.conf:
+
+  copyright:
+    contents:
+      /usr/share/doc/libsnmp-base/copyright:

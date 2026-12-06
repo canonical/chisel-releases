@@ -1,0 +1,17 @@
+summary: Integration tests for libsnmp40t64
+
+execute: |
+  rootfs="$(install-slices libsnmp40t64_libs)"
+
+  # The multiarch directory and the dynamic loader's name differ per arch.
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  test -n "$loader"
+
+  for name in libnetsnmp libnetsnmpagent libnetsnmphelpers libnetsnmpmibs libsnmp; do
+    lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/${name}.so.40" -print -quit)"
+    test -L "$lib"
+    head -c4 "$(readlink -f "$lib")" | grep -Fq "ELF"
+    # The dynamic loader fails if any library this one links against is missing.
+    out="$(chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}")"
+    if echo "$out" | grep -Fq "not found"; then exit 1; fi
+  done
