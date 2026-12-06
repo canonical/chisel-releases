@@ -1,0 +1,20 @@
+summary: Integration tests for libprotobuf32t64
+
+execute: |
+  rootfs="$(install-slices libprotobuf32t64_libs)"
+
+  # The multiarch directory and the dynamic loader's name differ per arch.
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libprotobuf.so.32" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  test -n "$lib"
+  test -n "$loader"
+
+  # The dynamic loader fails if any shared library libprotobuf links against is missing.
+  output="$(chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}")"
+  echo "$output"
+  for needed in libz.so.1 libstdc++.so.6 libgcc_s.so.1 libc.so.6; do
+    echo "$output" | grep -Fq "$needed => "
+  done
+  if echo "$output" | grep -Fiq "not found"; then
+    exit 1
+  fi
