@@ -1,0 +1,18 @@
+package: snmpd
+
+essential:
+  snmpd_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libsnmp45_libs:
+    contents:
+      /usr/sbin/snmpd:
+
+  copyright:
+    essential:
+      libsnmp45_copyright:
+    contents:
+      /usr/share/doc/snmpd:

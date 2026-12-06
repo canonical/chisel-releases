@@ -1,0 +1,27 @@
+package: libsnmp45
+
+essential:
+  libsnmp45_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libnl-3-200_libs:
+      libnl-route-3-200_libs:
+      libpci3_libs:
+      libperl5.42_libs:
+      libsensors5_libs:
+      libsnmp-base_config:
+      libssl4_libs:
+      libwrap0_libs:
+    contents:
+      /usr/lib/*-linux-*/libnetsnmp.so.45*:
+      /usr/lib/*-linux-*/libnetsnmpagent.so.45*:
+      /usr/lib/*-linux-*/libnetsnmphelpers.so.45*:
+      /usr/lib/*-linux-*/libnetsnmpmibs.so.45*:
+      /usr/lib/*-linux-*/libsnmp.so.45*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libsnmp45/copyright:
