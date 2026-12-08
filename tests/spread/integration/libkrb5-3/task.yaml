@@ -1,0 +1,7 @@
+summary: Integration tests for libkrb5-3
+
+execute: |
+  rootfs="$(install-slices libkrb5-3_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libkrb5.so.3" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"
