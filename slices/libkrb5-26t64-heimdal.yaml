@@ -1,0 +1,24 @@
+package: libkrb5-26t64-heimdal
+
+essential:
+  libkrb5-26t64-heimdal_copyright:
+
+slices:
+  libs:
+    essential:
+      libasn1-8t64-heimdal_libs:
+      libc6_libs:
+      libcom-err2_libs:
+      libcrypt1_libs:
+      libhcrypto5t64-heimdal_libs:
+      libheimbase1t64-heimdal_libs:
+      libhx509-5t64-heimdal_libs:
+      libroken19t64-heimdal_libs:
+      libsqlite3-0_libs:
+      libwind0t64-heimdal_libs:
+    contents:
+      /usr/lib/*-linux-*/libkrb5.so.26*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libkrb5-26t64-heimdal/copyright:

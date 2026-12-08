@@ -1,0 +1,18 @@
+package: libhcrypto5t64-heimdal
+
+essential:
+  libhcrypto5t64-heimdal_copyright:
+
+slices:
+  libs:
+    essential:
+      libasn1-8t64-heimdal_libs:
+      libc6_libs:
+      libheimbase1t64-heimdal_libs:
+      libroken19t64-heimdal_libs:
+    contents:
+      /usr/lib/*-linux-*/libhcrypto.so.5*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libhcrypto5t64-heimdal/copyright:

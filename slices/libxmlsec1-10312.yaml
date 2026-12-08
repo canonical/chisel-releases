@@ -1,0 +1,17 @@
+package: libxmlsec1-10312
+
+essential:
+  libxmlsec1-10312_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libxml2-16_libs:
+      libxslt1.1_libs:
+    contents:
+      /usr/lib/*-linux-*/libxmlsec1.so.10312*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libxmlsec1-10312/copyright:
