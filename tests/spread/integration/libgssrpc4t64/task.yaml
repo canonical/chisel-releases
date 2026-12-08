@@ -1,0 +1,7 @@
+summary: Integration tests for libgssrpc4t64
+
+execute: |
+  rootfs="$(install-slices libgssrpc4t64_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libgssrpc.so.4" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"

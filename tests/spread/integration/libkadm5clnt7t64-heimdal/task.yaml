@@ -1,0 +1,7 @@
+summary: Integration tests for libkadm5clnt7t64-heimdal
+
+execute: |
+  rootfs="$(install-slices libkadm5clnt7t64-heimdal_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libkadm5clnt.so.7" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"
