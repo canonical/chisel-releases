@@ -2,12 +2,7 @@ summary: Integration tests for libxslt1.1
 
 execute: |
   rootfs="$(install-slices libxslt1.1_libs)"
-
-  # The multiarch directory and the dynamic loader's name differ per arch.
   loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
-
-  # Have the dynamic loader resolve every shared library each one links
-  # against; it fails if any is missing.
   for soname in libxslt.so.1 libexslt.so.0; do
     lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/$soname" -print -quit)"
     chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"

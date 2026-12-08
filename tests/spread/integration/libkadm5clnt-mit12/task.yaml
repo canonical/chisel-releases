@@ -2,11 +2,6 @@ summary: Integration tests for libkadm5clnt-mit12
 
 execute: |
   rootfs="$(install-slices libkadm5clnt-mit12_libs)"
-
-  # The multiarch directory and the dynamic loader's name differ per arch.
   lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libkadm5clnt_mit.so.12" -print -quit)"
   loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
-
-  # Have the dynamic loader resolve every shared library libkadm5clnt_mit links
-  # against; it fails if any is missing.
   chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"
