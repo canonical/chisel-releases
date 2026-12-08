@@ -1,0 +1,17 @@
+package: libasn1-8t64-heimdal
+
+essential:
+  libasn1-8t64-heimdal_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libcom-err2_libs:
+      libroken19t64-heimdal_libs:
+    contents:
+      /usr/lib/*-linux-*/libasn1.so.8*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libasn1-8t64-heimdal/copyright:

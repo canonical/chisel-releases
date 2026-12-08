@@ -1,0 +1,16 @@
+package: libroken19t64-heimdal
+
+essential:
+  libroken19t64-heimdal_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libcrypt1_libs:
+    contents:
+      /usr/lib/*-linux-*/libroken.so.19*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libroken19t64-heimdal/copyright:
