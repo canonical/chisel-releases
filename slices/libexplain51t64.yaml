@@ -1,0 +1,17 @@
+package: libexplain51t64
+
+essential:
+  libexplain51t64_copyright:
+
+slices:
+  libs:
+    essential:
+      libacl1_libs:
+      libc6_libs:
+      libcap2_libs:
+    contents:
+      /usr/lib/*-linux-*/libexplain.so.51*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libexplain51t64/copyright:
