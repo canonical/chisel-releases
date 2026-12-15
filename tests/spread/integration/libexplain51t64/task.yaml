@@ -1,0 +1,22 @@
+summary: Integration tests for libexplain51t64
+
+execute: |
+  rootfs="$(install-slices libexplain51t64_libs)"
+
+  # The multiarch directory and the dynamic loader's name differ per arch.
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libexplain.so.51" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  test -n "$lib"
+  test -n "$loader"
+  file -L "$lib" | grep -Fiq "ELF"
+
+  # Have the dynamic loader resolve every shared library libexplain links
+  # against; it reports any missing one as "not found".
+  output="$(chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}")"
+  echo "$output"
+  for dep in libacl.so.1 libcap.so.2 libc.so.6; do
+    echo "$output" | grep -Fq "$dep"
+  done
+  if echo "$output" | grep -Fiq "not found"; then
+    exit 1
+  fi
