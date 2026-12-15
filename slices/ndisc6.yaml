@@ -1,0 +1,20 @@
+package: ndisc6
+
+essential:
+  ndisc6_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+    contents:
+      /usr/bin/name2addr:
+      /usr/bin/ndisc6:
+      /usr/bin/rdisc6:
+      /usr/bin/rltraceroute6:
+      /usr/bin/tcpspray.ndisc6:
+      /usr/bin/tcptraceroute6:
+
+  copyright:
+    contents:
+      /usr/share/doc/ndisc6/copyright:

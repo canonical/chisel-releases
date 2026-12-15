@@ -1,0 +1,65 @@
+summary: Integration tests for ndisc6
+
+execute: |
+  rootfs="$(install-slices ndisc6_bins)"
+
+  chroot "$rootfs" ndisc6 -V 2>&1 | grep -Fiq "IPv6 Neighbor/Router Discovery userland tool"
+  chroot "$rootfs" rdisc6 -V 2>&1 | grep -Fiq "IPv6 Neighbor/Router Discovery userland tool"
+  chroot "$rootfs" rltraceroute6 -V 2>&1 | grep -Fiq "IPv6 traceroute tool"
+  chroot "$rootfs" tcptraceroute6 -V 2>&1 | grep -Fiq "IPv6 traceroute tool"
+  chroot "$rootfs" tcpspray.ndisc6 -V 2>&1 | grep -Fiq "TCP/IP bandwidth tester"
+  chroot "$rootfs" name2addr -V 2>&1 | grep -Fiq "addrinfo"
+
+  # Numeric address conversion.
+  chroot "$rootfs" name2addr ::1 | grep -Fxq "::1"
+  chroot "$rootfs" name2addr -n 127.0.0.1 | grep -Fxq "127.0.0.1"
+
+  # Veth pair, so that neighbor and router solicitations go out on a real
+  # link with a peer that answers.
+  cleanup() { ip link del v-nd0 2>/dev/null || true; }
+  trap cleanup EXIT
+  # Fixed addresses, so that udev does not replace them once the links exist.
+  peer_mac="02:00:5e:00:53:02"
+  ip link add v-nd0 address 02:00:5e:00:53:01 type veth \
+    peer name v-nd1 address "$peer_mac"
+  ip -6 addr add fe80::1/64 dev v-nd0 nodad
+  ip -6 addr add fe80::2/64 dev v-nd1 nodad
+  ip link set v-nd0 up
+  ip link set v-nd1 up
+
+  # Neighbor solicitation, as used to refresh IPv6 neighbors: the peer
+  # answers with its link-layer address.
+  timeout 30 chroot "$rootfs" ndisc6 -q -w 1000 -r 3 -1 fe80::2 v-nd0 \
+    | grep -Fixq "$peer_mac"
+  timeout 30 chroot "$rootfs" ndisc6 -n -w 1000 -r 3 -1 fe80::2 v-nd0 \
+    | grep -Fiq "Target link-layer address: $peer_mac"
+
+  # Router solicitation: there is no router on the link, so no answer.
+  out="$(timeout 30 chroot "$rootfs" rdisc6 -n -w 200 -r 1 v-nd0 2>&1)" && exit 1
+  echo "$out" | grep -Fiq "Soliciting ff02::2"
+  echo "$out" | grep -Fiq "No response"
+
+  # UDP and TCP traceroute to the loopback address.
+  timeout 30 chroot "$rootfs" rltraceroute6 -n -q 1 -w 1 ::1 \
+    | grep -Eq '^ 1  ::1 '
+  timeout 30 chroot "$rootfs" tcptraceroute6 -n -q 1 -w 1 ::1 \
+    | grep -Eq '^ 1  ::1 '
+
+  # Send data to a TCP sink on the loopback address.
+  timeout 30 python3 -c '
+  import socket
+  s = socket.socket(socket.AF_INET6)
+  s.bind(("::1", 9999))
+  s.listen(1)
+  c, _ = s.accept()
+  while c.recv(65536):
+      pass
+  ' &
+  sink=$!
+  timeout 10 sh -c "until ss -Hltn 'sport = :9999' | grep -q .; do sleep 0.1; done"
+  # tcpspray checks a stale errno after parsing numeric options, so a failed
+  # setlocale() for a locale missing from the rootfs makes it reject them.
+  LC_ALL=C timeout 30 chroot "$rootfs" \
+    tcpspray.ndisc6 -6 -n 4 -b 1024 ::1 9999 \
+    | grep -Fiq "Transmitted 4096 bytes"
+  wait "$sink"
