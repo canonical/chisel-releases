@@ -1,0 +1,15 @@
+package: jwt
+
+essential:
+  jwt_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+    contents:
+      /usr/bin/jwt:
+
+  copyright:
+    contents:
+      /usr/share/doc/jwt/copyright:

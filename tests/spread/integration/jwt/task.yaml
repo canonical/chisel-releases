@@ -1,0 +1,16 @@
+summary: Integration tests for jwt
+
+execute: |
+  rootfs="$(install-slices jwt_bins)"
+  chroot "$rootfs" jwt --help 2>&1 | grep -Fiq "jwt"
+
+  # Sign a JWT containing a claim
+  echo "my-test-secret" > "$rootfs/test.key"
+  chroot "$rootfs" jwt -sign + -alg HS256 -key /test.key -claim sub=123 > "$rootfs/token.txt"
+
+  # Verify the token and check the claim
+  chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /test.key | grep -Fq '"sub": "123"'
+
+  # Attempt to verify the token with the wrong key
+  echo "wrong-secret" > "$rootfs/wrong.key"
+  ! chroot "$rootfs" jwt -verify /token.txt -alg HS256 -key /wrong.key || exit 1
