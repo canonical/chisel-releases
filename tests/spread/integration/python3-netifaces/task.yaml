@@ -1,0 +1,49 @@
+summary: Integration tests for python3-netifaces
+
+execute: |
+  rootfs="$(install-slices python3-netifaces_libs)"
+
+  # Veth pair with fixed addresses to query, so that udev does not replace
+  # the link-layer address once the links exist.
+  cleanup() { ip link del v-ni0 2>/dev/null || true; }
+  trap cleanup EXIT
+  ip link add v-ni0 address 02:00:5e:00:53:21 type veth \
+    peer name v-ni1 address 02:00:5e:00:53:22
+  ip addr add 192.0.2.1/24 broadcast 192.0.2.255 dev v-ni0
+  ip -6 addr add 2001:db8::1/64 dev v-ni0 nodad
+  ip link set v-ni0 up
+  ip link set v-ni1 up
+
+  chroot "$rootfs" python3 -c "
+  import netifaces as ni
+
+  assert ni.version == '0.11.0', ni.version
+  ifaces = ni.interfaces()
+  for name in ('lo', 'v-ni0', 'v-ni1'):
+      assert name in ifaces, name
+
+  lo = ni.ifaddresses('lo')
+  assert {'addr': '127.0.0.1', 'netmask': '255.0.0.0', 'peer': '127.0.0.1'} in lo[ni.AF_INET], lo
+
+  addrs = ni.ifaddresses('v-ni0')
+  link = {'addr': '02:00:5e:00:53:21', 'broadcast': 'ff:ff:ff:ff:ff:ff'}
+  assert addrs[ni.AF_LINK] == [link], addrs
+  inet = {'addr': '192.0.2.1', 'netmask': '255.255.255.0', 'broadcast': '192.0.2.255'}
+  assert addrs[ni.AF_INET] == [inet], addrs
+  assert {'addr': '2001:db8::1', 'netmask': 'ffff:ffff:ffff:ffff::/64'} in addrs[ni.AF_INET6], addrs
+
+  assert ni.address_families[ni.AF_INET6] == 'AF_INET6'
+  assert isinstance(ni.gateways(), dict)
+  try:
+      ni.ifaddresses('no-such-iface')
+  except ValueError:
+      pass
+  else:
+      raise AssertionError('unknown interface did not raise ValueError')
+  "
+
+  # Package metadata is visible to importlib.
+  chroot "$rootfs" python3 -c "
+  import importlib.metadata
+  assert importlib.metadata.version('netifaces') == '0.11.0'
+  "
