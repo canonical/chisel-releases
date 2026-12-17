@@ -3,7 +3,11 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+# Imported before setuptools to verify distutils-precedence.pth enables the shim.
+from distutils.version import LooseVersion
 from setuptools import build_meta
+
+assert LooseVersion("1.2") < LooseVersion("1.10")
 
 project = Path("/project")
 (project / "demo").mkdir(parents=True)

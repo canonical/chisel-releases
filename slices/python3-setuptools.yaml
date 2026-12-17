@@ -18,6 +18,7 @@ slices:
       python3_core:
     contents:
       /usr/lib/python3/dist-packages/_distutils_hack/**:
+      /usr/lib/python3/dist-packages/distutils-precedence.pth:
       /usr/lib/python3/dist-packages/setuptools-*.egg-info/**:
       # Listed one by one: python3-pkg-resources ships the rest of setuptools/_vendor.
       /usr/lib/python3/dist-packages/setuptools/*.py:
