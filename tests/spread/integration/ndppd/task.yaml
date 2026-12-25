@@ -1,0 +1,61 @@
+summary: Integration tests for ndppd
+
+execute: |
+  rootfs="$(install-slices ndppd_bins)"
+
+  # ndppd reads the IPv6 routing table from /proc.
+  mkdir -p "$rootfs/proc"
+  mount -t proc proc "$rootfs/proc"
+  cleanup() {
+    [ -n "${ndppd_pid:-}" ] && kill "$ndppd_pid" 2>/dev/null || true
+    ip link del v-np0 2>/dev/null || true
+    umount "$rootfs/proc"
+  }
+  trap cleanup EXIT
+
+  mkdir -p "$rootfs/etc"
+
+  # A malformed configuration is rejected.
+  printf 'proxy v-np0 {\n  rule fd00:db8::/64 {\n' > "$rootfs/etc/ndppd.conf"
+  timeout 30 chroot "$rootfs" ndppd 2>&1 && exit 1
+  timeout 30 chroot "$rootfs" ndppd 2>&1 \
+    | grep -Fiq "Could not parse configuration file"
+
+  # Veth pair: ndppd proxies on v-np0, solicitations are sent from v-np1.
+  # Fixed addresses, so that udev does not replace them once the links exist.
+  ip link add v-np0 address 02:00:5e:00:53:01 type veth \
+    peer name v-np1 address 02:00:5e:00:53:02
+  ip -6 addr add fe80::1/64 dev v-np0 nodad
+  ip -6 addr add fe80::2/64 dev v-np1 nodad
+  ip link set v-np0 up
+  ip link set v-np1 up
+
+  # Answer solicitations for any address in the prefix, from the default
+  # configuration file path.
+  cat > "$rootfs/etc/ndppd.conf" <<'EOF'
+  route-ttl 2147483647
+  proxy v-np0 {
+    rule fd00:db8::/64 {
+      static
+    }
+  }
+  EOF
+  timeout 60 chroot "$rootfs" ndppd -vvv > ndppd.log 2>&1 &
+  ndppd_pid=$!
+
+  python3 solicit.py v-np1 fd00:db8::5 | grep -Fiq "advertisement for fd00:db8::5"
+  # Addresses outside the rule are not proxied.
+  python3 solicit.py v-np1 fd00:db9::5 3 && exit 1
+
+  kill "$ndppd_pid"
+  wait "$ndppd_pid" || true
+  ndppd_pid=
+
+  grep -Fiq "Using configuration file '/etc/ndppd.conf'" ndppd.log
+  grep -Eq "proxy::handle_solicit\(\) .*taddr=fd00:db8::5$" ndppd.log
+  grep -Eq "iface::write_advert\(\) .*taddr=fd00:db8::5$" ndppd.log
+  # Routes were read from /proc.
+  grep -Fiq "reading routes" ndppd.log
+  if grep -Fiq "Failed to parse IPv6 routing data" ndppd.log; then
+    exit 1
+  fi

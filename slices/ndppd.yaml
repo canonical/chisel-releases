@@ -1,0 +1,17 @@
+package: ndppd
+
+essential:
+  ndppd_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libgcc-s1_libs:
+      libstdc++6_libs:
+    contents:
+      /usr/sbin/ndppd:
+
+  copyright:
+    contents:
+      /usr/share/doc/ndppd/copyright:
