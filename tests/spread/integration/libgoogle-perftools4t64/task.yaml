@@ -1,0 +1,30 @@
+summary: Integration tests for libgoogle-perftools4t64
+
+execute: |
+  rootfs="$(install-slices libgoogle-perftools4t64_libs)"
+
+  # The multiarch directory and the dynamic loader's name differ per arch.
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  test -n "$loader"
+
+  libs=(libprofiler.so.0 libtcmalloc.so.4 libtcmalloc_and_profiler.so.4 libtcmalloc_debug.so.4)
+  for name in "${libs[@]}"; do
+    lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/${name}" -print -quit)"
+    test -n "$lib"
+    file -L "$lib" | grep -Fiq "ELF"
+
+    # Have the dynamic loader resolve every shared library this one links
+    # against; it reports any missing one as "not found".
+    output="$(chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}")"
+    echo "$output"
+    for dep in libstdc++.so.6 libgcc_s.so.1 libc.so.6; do
+      echo "$output" | grep -Fq "$dep"
+    done
+    # libunwind is only linked on amd64.
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then
+      echo "$output" | grep -Fq "libunwind.so.8"
+    fi
+    if echo "$output" | grep -Fiq "not found"; then
+      exit 1
+    fi
+  done
