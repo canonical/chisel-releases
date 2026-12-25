@@ -1,0 +1,7 @@
+summary: Integration tests for libwind0t64-heimdal
+
+execute: |
+  rootfs="$(install-slices libwind0t64-heimdal_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libwind.so.0" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"

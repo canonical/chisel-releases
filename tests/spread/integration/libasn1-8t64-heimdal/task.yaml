@@ -1,0 +1,7 @@
+summary: Integration tests for libasn1-8t64-heimdal
+
+execute: |
+  rootfs="$(install-slices libasn1-8t64-heimdal_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libasn1.so.8" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"

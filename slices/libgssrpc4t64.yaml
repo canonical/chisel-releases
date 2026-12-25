@@ -1,0 +1,16 @@
+package: libgssrpc4t64
+
+essential:
+  libgssrpc4t64_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libgssapi-krb5-2_libs:
+    contents:
+      /usr/lib/*-linux-*/libgssrpc.so.4*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libgssrpc4t64/copyright:

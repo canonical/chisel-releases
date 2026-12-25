@@ -1,0 +1,18 @@
+package: libxmlsec1-openssl1
+
+essential:
+  libxmlsec1-openssl1_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libssl3t64_libs:
+      libxml2-16_libs:
+      libxmlsec1-1_libs:
+    contents:
+      /usr/lib/*-linux-*/libxmlsec1-openssl.so.1*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libxmlsec1-openssl1/copyright:

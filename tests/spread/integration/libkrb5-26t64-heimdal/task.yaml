@@ -1,0 +1,7 @@
+summary: Integration tests for libkrb5-26t64-heimdal
+
+execute: |
+  rootfs="$(install-slices libkrb5-26t64-heimdal_libs)"
+  lib="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/libkrb5.so.26" -print -quit)"
+  loader="$(find "$rootfs" -maxdepth 4 -path "*/lib/*-linux-*/ld*.so.*" -print -quit)"
+  chroot "$rootfs" "${loader#"$rootfs"}" --list "${lib#"$rootfs"}"
