@@ -1,0 +1,20 @@
+package: i2c-tools
+
+essential:
+  i2c-tools_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libi2c0_libs:
+    contents:
+      /usr/sbin/i2cdetect:
+      /usr/sbin/i2cdump:
+      /usr/sbin/i2cget:
+      /usr/sbin/i2cset:
+      /usr/sbin/i2ctransfer:
+
+  copyright:
+    contents:
+      /usr/share/doc/i2c-tools/copyright:
