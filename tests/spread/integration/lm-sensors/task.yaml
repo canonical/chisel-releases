@@ -1,0 +1,33 @@
+summary: Integration tests for lm-sensors
+
+execute: |
+  function cleanup() {
+    umount "$rootfs/sys" 2>/dev/null || true
+  }
+  trap cleanup EXIT
+
+  rootfs="$(install-slices lm-sensors_bins)"
+
+  chroot "$rootfs" /usr/bin/sensors -v | grep -Fiq "sensors version"
+  chroot "$rootfs" /usr/bin/sensors -v | grep -Fiq "libsensors version"
+
+  # Exercise libsensors config parsing and sysfs hwmon probing.
+  mkdir -p "$rootfs/sys"
+  mount --bind /sys "$rootfs/sys"
+  out="$(chroot "$rootfs" /usr/bin/sensors 2>&1 || true)"
+  echo "$out" | grep -Eiq "Adapter:|No sensors found"
+
+  # Verify sensors parses an explicit config file cleanly.
+  printf 'chip "dummy-*"\n    ignore temp1\n' > "$rootfs/tmp_sensors.conf"
+  out="$(chroot "$rootfs" /usr/bin/sensors -c /tmp_sensors.conf 2>&1 || true)"
+  echo "$out" | grep -Eiq "Adapter:|No sensors found"
+  rm -f "$rootfs/tmp_sensors.conf"
+
+  case "$(dpkg --print-architecture)" in
+  amd64|i386)
+    out="$(chroot "$rootfs" /usr/sbin/isadump 2>&1 || true)"
+    echo "$out" | grep -Fiq "Syntax for I2C-like access"
+    out="$(chroot "$rootfs" /usr/sbin/isaset 2>&1 || true)"
+    echo "$out" | grep -Fiq "Syntax for I2C-like access"
+    ;;
+  esac

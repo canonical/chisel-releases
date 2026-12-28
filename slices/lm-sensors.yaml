@@ -1,0 +1,18 @@
+package: lm-sensors
+
+essential:
+  lm-sensors_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libsensors5_libs:
+    contents:
+      /usr/bin/sensors:
+      /usr/sbin/isadump: {arch: [amd64, i386]}
+      /usr/sbin/isaset: {arch: [amd64, i386]}
+
+  copyright:
+    contents:
+      /usr/share/doc/lm-sensors/copyright:
