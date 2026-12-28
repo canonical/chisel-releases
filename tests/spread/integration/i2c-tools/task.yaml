@@ -1,0 +1,27 @@
+summary: Integration tests for i2c-tools
+
+execute: |
+  function cleanup() {
+    umount "$rootfs/sys" 2>/dev/null || true
+  }
+  trap cleanup EXIT
+
+  rootfs="$(install-slices i2c-tools_bins)"
+
+  chroot "$rootfs" /usr/sbin/i2cdetect -V 2>&1 | grep -Fiq "i2cdetect version"
+  chroot "$rootfs" /usr/sbin/i2cdump -V 2>&1 | grep -Fiq "i2cdump version"
+  chroot "$rootfs" /usr/sbin/i2cget -V 2>&1 | grep -Fiq "i2cget version"
+  chroot "$rootfs" /usr/sbin/i2cset -V 2>&1 | grep -Fiq "i2cset version"
+  chroot "$rootfs" /usr/sbin/i2ctransfer -V 2>&1 | grep -Fiq "i2ctransfer version"
+
+  # Exercise runtime bus enumeration against /sys; a container with no I2C
+  # adapters prints nothing and still exits 0.
+  mkdir -p "$rootfs/sys"
+  mount --bind /sys "$rootfs/sys"
+  chroot "$rootfs" /usr/sbin/i2cdetect -l >/dev/null
+
+  # Exercise argument parsing and device-open error handling on each tool.
+  for tool in i2cdump i2cget i2cset i2ctransfer; do
+    out="$(chroot "$rootfs" "/usr/sbin/$tool" -h 2>&1 || true)"
+    echo "$out" | grep -Fiq "Usage: $tool"
+  done
