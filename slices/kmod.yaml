@@ -1,0 +1,39 @@
+package: kmod
+
+essential:
+  kmod_copyright:
+
+slices:
+  bins:
+    essential:
+      kmod_config:
+      libc6_libs:
+      liblzma5_libs:  # dlopen()ed for xz-compressed modules
+      libssl3t64_libs:
+      libzstd1_libs:  # dlopen()ed for zstd-compressed modules
+    contents:
+      /usr/bin/kmod:
+      /usr/bin/lsmod:
+      /usr/sbin/depmod:
+      /usr/sbin/insmod:
+      /usr/sbin/lsmod:
+      /usr/sbin/modinfo:
+      /usr/sbin/modprobe:
+      /usr/sbin/rmmod:
+
+  config:
+    contents:
+      /etc/depmod.d/ubuntu.conf:
+      /etc/modprobe.d/blacklist-ath_pci.conf:
+      /etc/modprobe.d/blacklist-firewire.conf:
+      /etc/modprobe.d/blacklist-framebuffer.conf:
+      /etc/modprobe.d/blacklist-rare-network.conf:
+      /etc/modprobe.d/blacklist.conf:
+      /etc/modprobe.d/iwlwifi.conf:
+      /usr/lib/modprobe.d/aliases.conf:
+
+  copyright:
+    essential:
+      libkmod2_copyright:
+    contents:
+      /usr/share/doc/kmod:

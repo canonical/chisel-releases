@@ -1,0 +1,51 @@
+summary: Integration tests for kmod
+
+execute: |
+  # kmod_bins (pulls in kmod_config)
+  rootfs="$(install-slices kmod_bins)"
+
+  # Every tool is a symlink to the kmod multi-call binary
+  chroot "$rootfs" kmod --version | grep -Fiq "kmod version"
+  for tool in /usr/bin/lsmod /usr/sbin/depmod /usr/sbin/insmod /usr/sbin/lsmod \
+      /usr/sbin/modinfo /usr/sbin/modprobe /usr/sbin/rmmod; do
+    test "$(readlink -f "$rootfs$tool")" = "$(readlink -f "$rootfs/usr/bin/kmod")"
+    chroot "$rootfs" "$tool" --version | grep -Fiq "kmod version"
+  done
+
+  # Dispatch by argv[0]: each tool reports its own name. No real kernel
+  # module is loaded or unloaded.
+  if chroot "$rootfs" insmod /nonexistent.ko 2>err; then exit 1; fi
+  grep -Fiq "insmod: ERROR: could not load module /nonexistent.ko" err
+  if chroot "$rootfs" rmmod kmod_spread_nonexistent 2>err; then exit 1; fi
+  grep -Fiq "rmmod: ERROR: Module kmod_spread_nonexistent is not currently loaded" err
+
+  # Build an index for a fake kernel with one builtin module, then query it
+  moddir="$rootfs/usr/lib/modules/1.0.0"
+  mkdir -p "$moddir"
+  touch "$moddir/modules.order"
+  echo "kernel/drivers/misc/kmodtest.ko" > "$moddir/modules.builtin"
+  printf 'kmodtest.description=Chisel kmod test\0kmodtest.license=GPL\0kmodtest.alias=kmodtest-alias\0' \
+    > "$moddir/modules.builtin.modinfo"
+  chroot "$rootfs" depmod 1.0.0
+  test -s "$moddir/modules.builtin.bin"
+  test -s "$moddir/modules.builtin.alias.bin"
+  chroot "$rootfs" modinfo -k 1.0.0 kmodtest | grep -Fiq "description:    Chisel kmod test"
+  chroot "$rootfs" modinfo -k 1.0.0 -F description kmodtest-alias | grep -Fiq "Chisel kmod test"
+  chroot "$rootfs" modprobe -S 1.0.0 --show-depends kmodtest | grep -Fiq "builtin kmodtest"
+  chroot "$rootfs" modprobe -S 1.0.0 -n -v kmodtest
+
+  # kmod_config is read by modprobe: /etc/modprobe.d and /usr/lib/modprobe.d
+  chroot "$rootfs" modprobe -c > config
+  grep -Fiq "blacklist evbug" config
+  grep -Fiq "options snd_pcsp index=-2" config
+
+  # lsmod reads /proc/modules (read-only bind mount of the host's /proc)
+  if chroot "$rootfs" lsmod 2>err; then exit 1; fi
+  grep -Fiq "could not open /proc/modules" err
+  mkdir -p "$rootfs/proc"
+  mount --bind -o ro /proc "$rootfs/proc"
+  trap 'umount "$rootfs/proc"' EXIT
+  chroot "$rootfs" lsmod > modules
+  head -n1 modules | grep -Fiq "Module"
+  chroot "$rootfs" /usr/bin/lsmod > modules
+  head -n1 modules | grep -Fiq "Module"
