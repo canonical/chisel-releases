@@ -1,0 +1,64 @@
+summary: Integration tests for snmpd
+
+execute: |
+  rootfs="$(install-slices snmpd_bins)"
+
+  chroot "$rootfs" /usr/sbin/snmpd -v | grep -Fq "NET-SNMP version"
+  chroot "$rootfs" /usr/sbin/snmpd -H 2>&1 | grep -Fq "agentaddress"
+
+  # snmp_bins is the client that drives the agent.
+  rootfs="$(install-slices snmpd_bins snmp_bins)"
+
+  mkdir -p "$rootfs/run" "$rootfs/tmp"
+  cat > "$rootfs/tmp/snmpd.conf" <<'CONF'
+  agentaddress udp:127.0.0.1:16161
+  rocommunity public 127.0.0.1
+  sysDescr chisel-snmpd-test
+  master agentx
+  agentxsocket tcp:127.0.0.1:13161
+  CONF
+
+  agent_rootfs="$rootfs"
+  cleanup() {
+    if [ -s "$agent_rootfs/run/snmpd.pid" ]; then
+      kill "$(cat "$agent_rootfs/run/snmpd.pid")" 2>/dev/null || true
+    fi
+  }
+  trap cleanup EXIT
+
+  # Forks into the background; -I -smux mirrors a typical service invocation.
+  chroot "$rootfs" /usr/sbin/snmpd -Lf /tmp/snmpd.log -c /tmp/snmpd.conf \
+    -I -smux -p /run/snmpd.pid
+
+  client=(-v2c -c public -t 1 -r 0 127.0.0.1:16161)
+  for _ in $(seq 10); do
+    chroot "$rootfs" /usr/bin/snmpget "${client[@]}" .1.3.6.1.2.1.1.1.0 && break
+    sleep 1
+  done
+  chroot "$rootfs" /usr/bin/snmpget "${client[@]}" .1.3.6.1.2.1.1.1.0 \
+    | grep -Fq 'STRING: "chisel-snmpd-test"'
+
+  # Walk the system subtree: sysObjectID, sysUpTime and the sysOR table too.
+  out="$(chroot "$rootfs" /usr/bin/snmpwalk "${client[@]}" .1.3.6.1.2.1.1)"
+  echo "$out" | grep -Fq 'iso.3.6.1.2.1.1.2.0 = OID: iso.3.6.1.4.1.8072.3.2.10'
+  echo "$out" | grep -Fq 'iso.3.6.1.2.1.1.3.0 = Timeticks:'
+  echo "$out" | grep -Fq 'iso.3.6.1.2.1.1.9.1.2.1 = OID:'
+
+  # The AgentX master accepts a notification from a subagent connection.
+  chroot "$rootfs" /usr/bin/agentxtrap -x tcp:127.0.0.1:13161 \
+    .1.3.6.1.4.1.8072.2.3.0.1
+
+  # snmp.conf from libsnmp-base disables MIB loading, so the agent logs no
+  # missing-module errors.
+  if grep -Fq "Cannot find module" "$rootfs/tmp/snmpd.log"; then exit 1; fi
+  grep -Fq "NET-SNMP version" "$rootfs/tmp/snmpd.log"
+
+  # Stop the agent and wait for it to exit.
+  pid="$(cat "$rootfs/run/snmpd.pid")"
+  kill "$pid"
+  for _ in $(seq 10); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  if kill -0 "$pid" 2>/dev/null; then exit 1; fi
+  grep -Fq "shutting down" "$rootfs/tmp/snmpd.log"

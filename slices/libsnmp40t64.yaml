@@ -1,0 +1,25 @@
+package: libsnmp40t64
+
+essential:
+  libsnmp40t64_copyright:
+
+slices:
+  libs:
+    essential:
+      libc6_libs:
+      libpci3_libs:
+      libperl5.40_libs:
+      libsensors5_libs:
+      libsnmp-base_config:
+      libssl3t64_libs:
+      libwrap0_libs:
+    contents:
+      /usr/lib/*-linux-*/libnetsnmp.so.40*:
+      /usr/lib/*-linux-*/libnetsnmpagent.so.40*:
+      /usr/lib/*-linux-*/libnetsnmphelpers.so.40*:
+      /usr/lib/*-linux-*/libnetsnmpmibs.so.40*:
+      /usr/lib/*-linux-*/libsnmp.so.40*:
+
+  copyright:
+    contents:
+      /usr/share/doc/libsnmp40t64/copyright:

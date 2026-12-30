@@ -1,0 +1,27 @@
+summary: Integration tests for snmp
+
+execute: |
+  rootfs="$(install-slices snmp_bins)"
+
+  # Every ELF tool resolves its libraries and reports the net-snmp version.
+  for tool in agentxtrap snmpbulkget snmpbulkwalk snmpdelta snmpdf snmpget \
+      snmpgetnext snmpinform snmpnetstat snmpping snmpps snmpset snmpstatus \
+      snmptable snmptest snmptls snmptranslate snmptrap snmpusm snmpvacm \
+      snmpwalk; do
+    chroot "$rootfs" "/usr/bin/$tool" -V 2>&1 | grep -Fq "NET-SNMP version"
+  done
+
+  # encode_keychange has no -V; derive a USM key change value instead.
+  # An MD5 key is 16 bytes, so the key change value is 32 bytes.
+  chroot "$rootfs" /usr/bin/encode_keychange -t md5 -O oldpassphrase \
+    -N newpassphrase -E 0x800000020109840301 \
+    | grep -Eq '^[0-9a-f]{64}$'
+
+  # snmptranslate maps an OID numerically without any MIB files.
+  chroot "$rootfs" /usr/bin/snmptranslate -On .1.3.6.1.2.1.1.1.0 \
+    | grep -Fxq ".1.3.6.1.2.1.1.1.0"
+
+  # With no agent listening, snmpget sends a request and times out cleanly.
+  out="$(chroot "$rootfs" /usr/bin/snmpget -v2c -c public -t 1 -r 0 \
+    127.0.0.1:16162 .1.3.6.1.2.1.1.1.0 2>&1 || true)"
+  echo "$out" | grep -Fq "Timeout: No Response from 127.0.0.1:16162"

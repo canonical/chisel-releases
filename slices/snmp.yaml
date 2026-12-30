@@ -1,0 +1,40 @@
+package: snmp
+
+essential:
+  snmp_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+      libsnmp40t64_libs:
+      libssl3t64_libs:
+    contents:
+      /usr/bin/agentxtrap:
+      /usr/bin/encode_keychange:
+      /usr/bin/snmpbulkget:
+      /usr/bin/snmpbulkwalk:
+      /usr/bin/snmpdelta:
+      /usr/bin/snmpdf:
+      /usr/bin/snmpget:
+      /usr/bin/snmpgetnext:
+      /usr/bin/snmpinform:
+      /usr/bin/snmpnetstat:
+      /usr/bin/snmpping:
+      /usr/bin/snmpps:
+      /usr/bin/snmpset:
+      /usr/bin/snmpstatus:
+      /usr/bin/snmptable:
+      /usr/bin/snmptest:
+      /usr/bin/snmptls:
+      /usr/bin/snmptranslate:
+      /usr/bin/snmptrap:
+      /usr/bin/snmpusm:
+      /usr/bin/snmpvacm:
+      /usr/bin/snmpwalk:
+
+  copyright:
+    essential:
+      libsnmp40t64_copyright:
+    contents:
+      /usr/share/doc/snmp:
