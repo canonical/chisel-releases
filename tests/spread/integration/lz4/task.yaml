@@ -1,0 +1,39 @@
+summary: Integration tests for lz4
+
+execute: |
+  rootfs="$(install-slices lz4_bins)"
+
+  chroot "$rootfs" lz4 --version 2>&1 | grep -Fiq "lz4 v"
+  chroot "$rootfs" lz4c --version 2>&1 | grep -Fiq "lz4 v"
+  chroot "$rootfs" lz4cat --version 2>&1 | grep -Fiq "lz4 v"
+  chroot "$rootfs" unlz4 --version 2>&1 | grep -Fiq "lz4 v"
+
+  # Compress with lz4 and decompress with lz4 -d, unlz4 and lz4cat.
+  head -c 65536 /dev/urandom | base64 > "$rootfs/orig.txt"
+  chroot "$rootfs" lz4 -q orig.txt orig.txt.lz4
+  test -s "$rootfs/orig.txt.lz4"
+  chroot "$rootfs" lz4 -d -q orig.txt.lz4 out-lz4.txt
+  cmp "$rootfs/orig.txt" "$rootfs/out-lz4.txt"
+  chroot "$rootfs" unlz4 -q orig.txt.lz4 out-unlz4.txt
+  cmp "$rootfs/orig.txt" "$rootfs/out-unlz4.txt"
+  chroot "$rootfs" lz4cat orig.txt.lz4 > "$rootfs/out-lz4cat.txt"
+  cmp "$rootfs/orig.txt" "$rootfs/out-lz4cat.txt"
+
+  # Legacy format via lz4c, decompressed by lz4.
+  chroot "$rootfs" lz4c -l -q orig.txt orig-legacy.lz4
+  chroot "$rootfs" lz4 -d -q orig-legacy.lz4 out-legacy.txt
+  cmp "$rootfs/orig.txt" "$rootfs/out-legacy.txt"
+
+  # tar using lz4 as the external compression program.
+  rootfs="$(install-slices lz4_bins tar_bins)"
+  # lz4 -t writes its decoded output to /dev/null.
+  mkdir -p "$rootfs/dev"
+  touch "$rootfs/dev/null"
+  mkdir -p "$rootfs/src/dir"
+  echo "Hello, lz4" > "$rootfs/src/hello.txt"
+  head -c 65536 /dev/urandom > "$rootfs/src/dir/random.bin"
+  chroot "$rootfs" tar -I lz4 -C /src -cf /archive.tar.lz4 .
+  chroot "$rootfs" lz4 -t -q /archive.tar.lz4
+  mkdir "$rootfs/dst"
+  chroot "$rootfs" tar -I lz4 -C /dst -xf /archive.tar.lz4
+  diff -r "$rootfs/src" "$rootfs/dst"
