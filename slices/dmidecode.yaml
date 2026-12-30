@@ -1,0 +1,18 @@
+package: dmidecode
+
+essential:
+  dmidecode_copyright:
+
+slices:
+  bins:
+    essential:
+      libc6_libs:
+    contents:
+      /usr/sbin/biosdecode: {arch: [amd64, i386]}
+      /usr/sbin/dmidecode:
+      /usr/sbin/ownership: {arch: [amd64, i386]}
+      /usr/sbin/vpddecode: {arch: [amd64, i386]}
+
+  copyright:
+    contents:
+      /usr/share/doc/dmidecode/copyright:

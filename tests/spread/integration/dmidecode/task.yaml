@@ -1,0 +1,31 @@
+summary: Integration tests for dmidecode
+
+execute: |
+  # dmidecode is not built for ppc64el and s390x
+  case "$(dpkg --print-architecture)" in (ppc64el|s390x) exit 0 ;; esac
+
+  function cleanup() {
+    umount "$rootfs/sys" || true
+  }
+  trap cleanup EXIT
+
+  rootfs="$(install-slices dmidecode_bins)"
+
+  chroot "$rootfs" /usr/sbin/dmidecode --version | grep -Eq "^3\.[0-9]+"
+
+  # dmidecode reads the SMBIOS tables from sysfs. A container may not expose
+  # them; dmidecode then reports that itself, which still proves it runs.
+  mkdir -p "$rootfs/sys"
+  mount --bind /sys "$rootfs/sys"
+  out="$(chroot "$rootfs" /usr/sbin/dmidecode -t system 2>&1 || true)"
+  echo "$out" | grep -Eiq "system information|no smbios nor dmi entry point|permission denied"
+
+  # The x86-only decoders scan /dev/mem, which a container does not have, so
+  # only their own output is asserted.
+  case "$(dpkg --print-architecture)" in
+  amd64|i386)
+    chroot "$rootfs" /usr/sbin/biosdecode --version | grep -Eq "^3\.[0-9]+"
+    chroot "$rootfs" /usr/sbin/ownership --version | grep -Eq "^3\.[0-9]+"
+    chroot "$rootfs" /usr/sbin/vpddecode --version | grep -Eq "^3\.[0-9]+"
+    ;;
+  esac
