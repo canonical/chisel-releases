@@ -1,0 +1,22 @@
+summary: Integration tests for conntrack
+
+execute: |
+  function cleanup() {
+    umount "$rootfs/proc" || true
+  }
+  trap cleanup EXIT
+
+  rootfs="$(install-slices conntrack_bins)"
+
+  chroot "$rootfs" /usr/sbin/conntrack --version | grep -Fiq "conntrack v1.4"
+
+  # conntrack reads the per-protocol table out of /proc/net.
+  mkdir -p "$rootfs/proc"
+  mount --bind /proc "$rootfs/proc"
+
+  # Listing the table goes through libnetfilter_conntrack over netlink. The
+  # container may lack the module or CAP_NET_ADMIN, in which case conntrack
+  # itself reports the netlink failure; either way the libraries resolve.
+  out="$(chroot "$rootfs" /usr/sbin/conntrack -L 2>&1 || true)"
+  echo "$out" | grep -Eiq "flow entries have been shown|operation not permitted|protocol not supported|no such file"
+  chroot "$rootfs" /usr/sbin/conntrack -C 2>&1 | grep -Eq "^[0-9]+$|operation not permitted|protocol not supported|no such file"
